@@ -1,13 +1,15 @@
 import pandas as pd
 import random
 import torch
+import numpy as np
 from torch.optim import Adam
-from model import LTRModel, listwise_loss, pairwiseloss
+from model import LTRModel, listwise_loss, pairwiseloss, ndcg_at_k
 from tqdm import tqdm
 from process_data import clean_data, extract_features
+import csv
 
 
-def train_LTR(X, Y, loss_func, n_features, epochs):
+def train_LTR(X, Y, X_val, Y_val, loss_func, n_features, epochs):
     """
     Train the LTR model using the given loss function.
     :param X: Features
@@ -18,13 +20,14 @@ def train_LTR(X, Y, loss_func, n_features, epochs):
     :return:
     """
 
-    model = LTRModel(n_features=n_features).to(device)
+    model = LTRModel(n_features=n_features)
+    model = model.to(model.device)
     optim = Adam(model.parameters(), lr=0.001)
-    model.train()
     for EPOCH in tqdm(range(epochs), desc="Iterating over Epochs"):
+        model.train()
         for sid in tqdm(X_train, desc="Iterating over Search IDs"):
-            features = torch.FloatTensor(list(X[sid].values())).to(device)
-            labels = torch.FloatTensor(list(Y[sid].values())).to(device)
+            features = torch.FloatTensor(list(X[sid].values())).to(model.device)
+            labels = torch.FloatTensor(list(Y[sid].values())).to(model.device)
 
             optim.zero_grad()
             scores = model(features)
@@ -32,8 +35,12 @@ def train_LTR(X, Y, loss_func, n_features, epochs):
             loss = loss_func(scores, labels)
             torch.autograd.backward(scores, loss)
             optim.step()
-            # print(torch.sum(loss))
-        torch.save(model.state_dict(), f"models/{loss_func}_EPOCH_{EPOCH}.pt")
+
+        model.eval()
+        model.evaluate(X_val, Y_val)
+        torch.save(model.state_dict(), f"models/{loss_func.__name__}_model_{EPOCH}.pt")
+
+    return model
 
 
 if __name__ == '__main__':
@@ -52,22 +59,39 @@ if __name__ == '__main__':
         # Load Pickle
         X_train = pd.read_pickle('data/Train_Features.pickle')
         Y_train = pd.read_pickle('data/Train_Labels.pickle')
-        X_submission = pd.read_pickle('data/Test_Features.pickle')
+        #X_submission = pd.read_pickle('data/Test_Features.pickle')
 
     if SPLIT:
         indices = list(X_train.keys())
         random.shuffle(indices)
-        indices_train, indices_val = indices[:int(0.8 * len(indices))], indices[int(0.8 * len(indices)):]
+        indices_train, indices_val = indices[:int(0.8 * len(indices))], indices[int(0.2 * len(indices)):]
         X_val, Y_val = {key: X_train[key] for key in indices_val}, {key: Y_train[key] for key in indices_val}
         X_train, Y_train = {key: X_train[key] for key in indices_train}, {key: Y_train[key] for key in indices_train}
 
+    # Train model
+    model = train_LTR(X_train, Y_train,
+                      X_val, Y_val, pairwiseloss, n_features=5, epochs=10)
 
-    if torch.cuda.is_available():
-        device = torch.device('cuda')
-    else:
-        device = torch.device('cpu')
+    # Evaluate model
+    model.eval()
+    model.evaluate(X_val, Y_val)
+
+    # Generate Test Submission
+    if not SPLIT:
+        with open(f"submission_{model.__class__.__name__}_.csv", 'w') as csvfile:
+            # creating a csv writer object
+            csvwriter = csv.writer(csvfile)
+            csvwriter.writerow(["srch_id", "prop_id"])
+            model.eval()
+            results = []
+            for sid in tqdm(X_submission):
+                labels = np.array(list(X_submission[sid].keys()))
+                features = torch.FloatTensor(list(X_submission[sid].values())).to(model.device)
+                scores = model(features)
+                scores_sort = torch.argsort(scores.flatten(), descending=True)
+                scores_sort = scores_sort.detach().cpu().numpy()
+                for x in labels[scores_sort]:
+                    csvwriter.writerow([sid, x])
 
 
-
-    train_LTR(X_train, Y_train, pairwiseloss, n_features=5, epochs=5)
 
