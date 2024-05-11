@@ -12,11 +12,11 @@ def clean_data(data: pd.DataFrame, save: bool = False) -> pd.DataFrame:
     return data
 
 
-def extract_features(data: pd.DataFrame, train: bool = True) -> (dict[str, dict], dict):
+def extract_features(data: pd.DataFrame, train: bool = True) -> (dict[str, dict], dict[str, dict]):
     """
     Extract features from the data and return a DataFrame with the features.
     X and Y contain search id's as indices, and property id's as indices of the inner dictionary.
-    X[sid][pid] contains the features of the property pid in the search with sid.
+    X/Y[sid][pid] contains the features/labels of the property pid in the search with sid.
 
     :param train: Boolean to indicate if the data is training data or test data (test set does not return Y)
     :param data:
