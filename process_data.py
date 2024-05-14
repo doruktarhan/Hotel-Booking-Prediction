@@ -10,8 +10,8 @@ def clean_data(data: pd.DataFrame, save: bool = False) -> pd.DataFrame:
     :param save: Boolean indicating whether to save the cleaned data
     :return: Cleaned DataFrame
     """
-    features_to_clean = ['srch_room_count', 'srch_booking_window', 'prop_log_historical_price', 'price_usd', 'visitor_hist_adr_usd', 'visitor_hist_starrating', 'prop_starrating', 'prop_location_score2', 'prop_location_score1']
-    
+    features_to_clean = ['srch_room_count', 'srch_booking_window', 'prop_log_historical_price', 'price_usd', 'visitor_hist_adr_usd', 'visitor_hist_starrating', 'prop_starrating', 'prop_location_score2', 'prop_location_score1', 'srch_adults_count', 'srch_children_count']
+
     # Calculate first quartile for specific features by country
     first_quartile_by_country = data.groupby('prop_country_id')[features_to_clean].transform(lambda x: x.fillna(x.quantile(0.25)))
 
@@ -41,26 +41,30 @@ def extract_features(data: pd.DataFrame, train: bool = True) -> (dict[str, dict]
         price_diff = x[columns.index('visitor_hist_adr_usd')] - x[columns.index('price_usd')]
         starrating_diff = x[columns.index('visitor_hist_starrating')] - x[columns.index('prop_starrating')]
         score1d2 = (x[columns.index('prop_location_score2')] + 0.0001) / (x[columns.index('prop_location_score1')] + 0.0001)
-        #random_bool_1_cnt = x[columns.index('random_bool')].sum()
-    
-
+        
+        per_fee = (x[columns.index('price_usd')] * x[columns.index('srch_room_count')]) / (x[columns.index('srch_adults_count')] + x[columns.index('srch_children_count')])
+        score2ma = x[columns.index('prop_location_score2')] * x[columns.index('srch_query_affinity_score')]
+        total_fee = x[columns.index('price_usd')] * x[columns.index('srch_room_count')]
+        
         # Define Features for prop_id
         features[sid][pid] = [
-            # x[columns.index('prop_starrating')],
-            # row[columns.index('prop_review_score')],
+            #x[columns.index('prop_starrating')],
+            x[columns.index('prop_review_score')],
             #x[columns.index('prop_location_score1')],
             x[columns.index('prop_location_score2')],
             #x[columns.index('prop_log_historical_price')],
-            #x[columns.index('price_usd')],
-            # x[columns.index('promotion_flag')],
-            # row[columns.index('srch_query_affinity_score')],
-            # row[columns.index('orig_destination_distance')]
+            x[columns.index('price_usd')],
+            #x[columns.index('promotion_flag')],
+            #x[columns.index('srch_query_affinity_score')],
+            x[columns.index('orig_destination_distance')],
             count_window,
             ump,
             price_diff,
             starrating_diff,
             score1d2,
-            #random_bool_1_cnt
+            per_fee,
+            score2ma,
+            total_fee
         ]
 
     features = {}
