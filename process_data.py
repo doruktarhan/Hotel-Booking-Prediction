@@ -1,4 +1,5 @@
 import pandas as pd
+import numpy as np
 
 
 def clean_data(data: pd.DataFrame, save: bool = False) -> pd.DataFrame:
@@ -23,17 +24,33 @@ def extract_features(data: pd.DataFrame, train: bool = True) -> (dict[str, dict]
     :return:
     """
     def extract(pid, x):
+
+        # Calculate features
+        count_window = x[columns.index('srch_room_count')] * np.max(x[columns.index('srch_booking_window')]) + x[columns.index('srch_booking_window')]
+        ump = np.exp(x[columns.index('prop_log_historical_price')]) - x[columns.index('price_usd')]
+        price_diff = x[columns.index('visitor_hist_adr_usd')] - x[columns.index('price_usd')]
+        starrating_diff = x[columns.index('visitor_hist_starrating')] - x[columns.index('prop_starrating')]
+        score1d2 = (x[columns.index('prop_location_score2')] + 0.0001) / (x[columns.index('prop_location_score1')] + 0.0001)
+        random_bool_1_cnt = x[columns.index('random_bool')].sum()
+    
+
         # Define Features for prop_id
         features[sid][pid] = [
-            x[columns.index('prop_starrating')],
+            # x[columns.index('prop_starrating')],
             # row[columns.index('prop_review_score')],
-            x[columns.index('prop_location_score1')],
-            # row[columns.index('prop_location_score2')],
-            x[columns.index('prop_log_historical_price')],
-            x[columns.index('price_usd')],
-            x[columns.index('promotion_flag')],
+            #x[columns.index('prop_location_score1')],
+            x[columns.index('prop_location_score2')],
+            #x[columns.index('prop_log_historical_price')],
+            #x[columns.index('price_usd')],
+            # x[columns.index('promotion_flag')],
             # row[columns.index('srch_query_affinity_score')],
             # row[columns.index('orig_destination_distance')]
+            count_window,
+            ump,
+            price_diff,
+            starrating_diff,
+            score1d2,
+            random_bool_1_cnt
         ]
 
     features = {}
@@ -65,7 +82,7 @@ if __name__ == '__main__':
     # Clean Data
     TRAIN = clean_data(TRAIN, SAVE_DATA)
     TEST = clean_data(TEST, SAVE_DATA)
-
+    
     # Extract Features
     X_train, Y_train = extract_features(TRAIN, train=True)
     X_test, _ = extract_features(TEST, train=False)
