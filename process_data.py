@@ -4,12 +4,22 @@ import numpy as np
 
 def clean_data(data: pd.DataFrame, save: bool = False) -> pd.DataFrame:
     """
-    Clean the data
-    :param data:
-    :param save:
-    :return:
+    Clean the data by filling missing values using the first quartile method.
+    
+    :param data: DataFrame containing the data
+    :param save: Boolean indicating whether to save the cleaned data
+    :return: Cleaned DataFrame
     """
-    data = data.dropna(axis=1,how="any")
+    features_to_clean = ['srch_room_count', 'srch_booking_window', 'prop_log_historical_price', 'price_usd', 'visitor_hist_adr_usd', 'visitor_hist_starrating', 'prop_starrating', 'prop_location_score2', 'prop_location_score1']
+    
+    # Calculate first quartile for specific features by country
+    first_quartile_by_country = data.groupby('prop_country_id')[features_to_clean].transform(lambda x: x.fillna(x.quantile(0.25)))
+
+    # Fill missing values for specific features using first quartile by country
+    cleaned_data = data.copy()
+    cleaned_data[features_to_clean] = first_quartile_by_country[features_to_clean]
+
+
     return data
 
 
@@ -80,8 +90,8 @@ if __name__ == '__main__':
     TEST = pd.read_csv('data/test_set_VU_DM.csv')
 
     # Clean Data
-    #TRAIN = clean_data(TRAIN, SAVE_DATA)
-    #TEST = clean_data(TEST, SAVE_DATA)
+    TRAIN = clean_data(TRAIN, SAVE_DATA)
+    TEST = clean_data(TEST, SAVE_DATA)
     
     # Extract Features
     X_train, Y_train = extract_features(TRAIN, train=True)
