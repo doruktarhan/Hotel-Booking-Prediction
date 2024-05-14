@@ -31,7 +31,7 @@ def extract_features(data: pd.DataFrame, train: bool = True) -> (dict[str, dict]
         price_diff = x[columns.index('visitor_hist_adr_usd')] - x[columns.index('price_usd')]
         starrating_diff = x[columns.index('visitor_hist_starrating')] - x[columns.index('prop_starrating')]
         score1d2 = (x[columns.index('prop_location_score2')] + 0.0001) / (x[columns.index('prop_location_score1')] + 0.0001)
-        random_bool_1_cnt = x[columns.index('random_bool')].sum()
+        #random_bool_1_cnt = x[columns.index('random_bool')].sum()
     
 
         # Define Features for prop_id
@@ -50,7 +50,7 @@ def extract_features(data: pd.DataFrame, train: bool = True) -> (dict[str, dict]
             price_diff,
             starrating_diff,
             score1d2,
-            random_bool_1_cnt
+            #random_bool_1_cnt
         ]
 
     features = {}
@@ -80,8 +80,8 @@ if __name__ == '__main__':
     TEST = pd.read_csv('data/test_set_VU_DM.csv')
 
     # Clean Data
-    TRAIN = clean_data(TRAIN, SAVE_DATA)
-    TEST = clean_data(TEST, SAVE_DATA)
+    #TRAIN = clean_data(TRAIN, SAVE_DATA)
+    #TEST = clean_data(TEST, SAVE_DATA)
     
     # Extract Features
     X_train, Y_train = extract_features(TRAIN, train=True)
