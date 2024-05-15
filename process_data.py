@@ -20,7 +20,7 @@ def clean_data(data: pd.DataFrame, save: bool = False) -> pd.DataFrame:
     cleaned_data[features_to_clean] = first_quartile_by_country[features_to_clean]
 
 
-    return data
+    return cleaned_data
 
 
 def extract_features(data: pd.DataFrame, train: bool = True) -> (dict[str, dict], dict[str, dict]):
