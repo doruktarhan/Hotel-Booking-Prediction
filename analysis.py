@@ -2,6 +2,7 @@ import pandas as pd
 import numpy as np
 import seaborn as sns
 import matplotlib.pyplot as plt
+from matplotlib_venn import venn3
 
 
 def get_na_df():
@@ -53,6 +54,22 @@ def abs_corr(x):
     return sol[sol > x], corr_matrix
 
 
+def venn_diagram():
+    df = TRAIN[['prop_id', 'booking_bool', 'click_bool']]
+    unique_id = set(TRAIN['prop_id'].unique())
+    booked_id = set(df[df['booking_bool'] == 1]['prop_id'].unique())
+    clicked_id = set(df[df['click_bool'] == 1]['prop_id'].unique())
+    plt.figure(figsize=(10, 7))
+    venn = venn3([unique_id, clicked_id, booked_id], ('Unique Properties', 'Clicked Properties', 'Booked Properties'))
+    plt.title('Venn Diagram of Properties')
+    for idx, subset in enumerate(venn.subset_labels):
+        try:
+            venn.subset_labels[idx].set_visible(False)
+        except AttributeError:
+            continue
+    plt.text(0.6, -0.2, f'Unique Properties: {unique_id} \nClicked Propertties: {clicked_id} \nBooked Properties: {booked_id}')
+    plt.show()
+
 
 if __name__ == '__main__':
     TRAIN = pd.read_csv('data/training_set_VU_DM.csv')
@@ -60,6 +77,7 @@ if __name__ == '__main__':
     TRAIN['date_time'] = pd.to_datetime(TRAIN['date_time']); TEST['date_time'] = pd.to_datetime(TEST['date_time'])
 
     plot_datetime()
+    venn_diagram()
 
     nans, nans_train = get_na_df(); nans.sort_index(inplace=True)
     print(f"Nans of Train and Test Columns: \n{nans}\n")
